@@ -19,6 +19,17 @@ This repository contains a multi-service application:
 - Visualize relationships with an interactive graph view and node legend.
 - Run automated agent analysis for threat intelligence and reporting.
 
+## AI Investigation Agent
+
+The platform includes an autonomous AI investigation agent designed to accelerate forensic workflows by combining evidence search, threat intelligence enrichment, document analysis, and graph correlation.
+
+- The agent is triggered from the frontend and executed by the backend as a background investigation run.
+- It orchestrates a sequence of tools including extracted entity search, IOC enrichment, Neo4j graph correlation, and semantic document retrieval.
+- If a compatible Gemini/OpenAI key is configured, the agent uses function-call tooling to safely reason over evidence and choose the next investigative action.
+- When no external model key is provided, the platform falls back to a local structured investigator loop that still performs entity lookups, threat intel checks, graph analysis, and report synthesis.
+- Each agent run stores an ordered step history in the database, including reasoning, tool inputs, tool outputs, and a final grounded report.
+- The generated report emphasizes evidence citations, reducing hallucinations by linking conclusions to data from documents, threat feeds, and cross-case graph connections.
+
 ## Architecture
 
 - **FastAPI** backend with REST endpoints for cases, documents, entities, graph sync, and risk scoring.

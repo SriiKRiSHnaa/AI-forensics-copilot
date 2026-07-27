@@ -1,0 +1,9 @@
+timestamp,event_type,source_ip,destination,user,file_or_domain,notes
+2026-07-05 02:14:00,file_access,10.20.9.101,internal_fileserver,d.nguyen@financecorp.com,Q3_payroll_master.xlsx,Accessed outside normal working hours
+2026-07-05 02:16:32,file_transfer,10.20.9.101,external-backup-sync.io,d.nguyen@financecorp.com,Q3_payroll_master.xlsx,Uploaded to unsanctioned cloud storage domain external-backup-sync.io
+2026-07-05 02:17:05,email_sent,10.20.9.101,personal-webmail-relay.com,d.nguyen@financecorp.com,contract_terms_confidential.pdf,Sent to personal email d.nguyen.personal@personal-webmail-relay.com
+2026-07-05 09:00:00,hr_note,,,,,Analyst Marcus Webb flagged unusual after-hours activity for review
+2026-07-05 09:05:11,file_access,10.20.9.101,internal_fileserver,d.nguyen@financecorp.com,client_contracts_2026.zip,Second bulk file access event
+2026-07-05 09:12:44,network_alert,10.20.9.101,194.36.191.9,,,Same external IP seen in unrelated malware incident logs (194.36.191.9)
+2026-07-05 10:00:00,hr_note,,,,,Case escalated to Legal & HR; employee account 10.20.9.101 suspended pending investigation
+2026-07-05 10:05:00,analyst_note,,,,,Investigator: Sarah Chen. Organization: FinanceCorp Global Inc. Cross-referencing IP 194.36.191.9 against active malware case.

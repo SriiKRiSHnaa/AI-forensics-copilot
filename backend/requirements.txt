@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+spacy
+pydantic
+pydantic-settings
+python-multipart
+python-dotenv
+requests
+httpx
+neo4j
+chromadb
+openai

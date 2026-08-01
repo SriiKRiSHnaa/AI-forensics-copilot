@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { authFetch } from '../utils/authFetch'
 
 interface ContributingFactor {
   indicator: string
@@ -50,7 +51,7 @@ export const RiskScoreBadge: React.FC<RiskScoreBadgeProps> = ({ caseId, apiUrl, 
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${apiUrl}/cases/${caseId}/risk-score?auto_enrich=${autoEnrich}`)
+      const res = await authFetch(`${apiUrl}/cases/${caseId}/risk-score?auto_enrich=${autoEnrich}`)
       if (res.ok) {
         setData(await res.json())
       } else {

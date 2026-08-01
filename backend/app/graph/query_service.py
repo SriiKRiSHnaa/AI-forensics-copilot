@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, Any, List, Set
+from typing import Dict, Any, List, Optional, Set
 from app.core.neo4j import get_neo4j_driver
 from app.graph.cypher_queries import (
     QUERY_CASE_SUBGRAPH,
@@ -8,6 +8,52 @@ from app.graph.cypher_queries import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def filter_graph_payload_by_case_ids(payload: Dict[str, Any], owned_case_ids: Optional[Set[int]] = None) -> Dict[str, Any]:
+    """Return only graph nodes and edges that belong to the current user's owned cases."""
+    if not owned_case_ids:
+        return payload
+
+    owned_case_id_set = {int(case_id) for case_id in owned_case_ids}
+    allowed_nodes: Set[str] = set()
+    filtered_nodes: List[Dict[str, Any]] = []
+    filtered_edges: List[Dict[str, Any]] = []
+
+    for node in payload.get("nodes", []):
+        node_case_ids = node.get("case_ids") or []
+        node_case_id_values = {int(case_id) for case_id in node_case_ids if str(case_id).isdigit()}
+        if node.get("label") == "Case":
+            case_id = node.get("properties", {}).get("id")
+            should_keep = case_id is not None and int(case_id) in owned_case_id_set
+        else:
+            should_keep = bool(node_case_id_values & owned_case_id_set)
+
+        if should_keep:
+            node_id = node.get("id")
+            if node_id:
+                allowed_nodes.add(node_id)
+            filtered_nodes.append(node)
+
+    for edge in payload.get("edges", []):
+        edge_case_ids = edge.get("case_ids") or []
+        edge_case_id_values = {int(case_id) for case_id in edge_case_ids if str(case_id).isdigit()}
+        source_in_nodes = edge.get("source") in allowed_nodes
+        target_in_nodes = edge.get("target") in allowed_nodes
+        if (source_in_nodes and target_in_nodes) or bool(edge_case_id_values & owned_case_id_set):
+            filtered_edges.append(edge)
+
+    result = {
+        "nodes": filtered_nodes,
+        "edges": filtered_edges,
+    }
+
+    for key, value in payload.items():
+        if key not in {"nodes", "edges"}:
+            result[key] = value
+
+    return result
+
 
 def node_to_dict(node) -> Dict[str, Any]:
     if node is None:
@@ -54,7 +100,7 @@ def rel_to_dict(rel, source_node, target_node) -> Dict[str, Any]:
     }
 
 
-def get_case_subgraph(case_id: int) -> Dict[str, Any]:
+def get_case_subgraph(case_id: int, owned_case_ids: Optional[Set[int]] = None) -> Dict[str, Any]:
     """
     Returns the subgraph for a specific case (Case node, Entity nodes, and connecting edges).
     """
@@ -96,14 +142,15 @@ def get_case_subgraph(case_id: int) -> Dict[str, Any]:
                         seen_edge_ids.add(rel_dict["id"])
                         edges_list.append(rel_dict)
 
-    return {
+    payload = {
         "case_id": case_id,
         "nodes": list(nodes_dict.values()),
         "edges": edges_list
     }
+    return filter_graph_payload_by_case_ids(payload, owned_case_ids)
 
 
-def correlate_entity(value: str) -> Dict[str, Any]:
+def correlate_entity(value: str, owned_case_ids: Optional[Set[int]] = None) -> Dict[str, Any]:
     """
     Core hidden connection query across ALL cases:
     Returns the target entity, all cases it appears in, all co-occurring entities,
@@ -192,15 +239,22 @@ def correlate_entity(value: str) -> Dict[str, Any]:
                                     "weight": 1
                                 })
 
-    return {
+    payload = {
         "target_value": value,
         "cases_involved": list(connected_case_ids),
         "nodes": list(nodes_dict.values()),
         "edges": edges_list
     }
+    filtered_payload = filter_graph_payload_by_case_ids(payload, owned_case_ids)
+    if owned_case_ids is not None:
+        filtered_payload["cases_involved"] = [
+            case_id for case_id in filtered_payload.get("cases_involved", [])
+            if int(case_id) in owned_case_ids
+        ]
+    return filtered_payload
 
 
-def get_entity_neighbors(value: str) -> Dict[str, Any]:
+def get_entity_neighbors(value: str, owned_case_ids: Optional[Set[int]] = None) -> Dict[str, Any]:
     """
     Returns immediate 1-hop neighborhood of a given entity node value.
     """
@@ -233,8 +287,9 @@ def get_entity_neighbors(value: str) -> Dict[str, Any]:
                         seen_edge_ids.add(rel_dict["id"])
                         edges_list.append(rel_dict)
 
-    return {
+    payload = {
         "target_value": value,
         "nodes": list(nodes_dict.values()),
         "edges": edges_list
     }
+    return filter_graph_payload_by_case_ids(payload, owned_case_ids)

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
+import { authFetch } from '../utils/authFetch'
 
 interface GraphNode {
   id: string
@@ -65,7 +66,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ selectedCaseId, caseName, 
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${apiUrl}/graph/case/${caseId}`)
+      const res = await authFetch(`${apiUrl}/graph/case/${caseId}`)
       if (res.ok) {
         const data = await res.json()
         setGraphData({
@@ -92,7 +93,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ selectedCaseId, caseName, 
     setError(null)
     setMessage(null)
     try {
-      const res = await fetch(`${apiUrl}/graph/entity/${encodeURIComponent(entityValue)}/correlate`)
+      const res = await authFetch(`${apiUrl}/graph/entity/${encodeURIComponent(entityValue)}/correlate`)
       if (res.ok) {
         const data = await res.json()
         setGraphData({
@@ -123,7 +124,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ selectedCaseId, caseName, 
     setError(null)
     setMessage(null)
     try {
-      const res = await fetch(`${apiUrl}/cases/${selectedCaseId}/sync-graph`, {
+      const res = await authFetch(`${apiUrl}/cases/${selectedCaseId}/sync-graph`, {
         method: 'POST'
       })
       if (res.ok) {
@@ -141,6 +142,20 @@ export const GraphView: React.FC<GraphViewProps> = ({ selectedCaseId, caseName, 
       setSyncing(false)
     }
   }
+
+  // Configure d3 force parameters via the imperative ref
+  useEffect(() => {
+    if (fgRef.current) {
+      const linkForce = fgRef.current.d3Force('link') as any
+      if (linkForce) {
+        linkForce.distance((link: any) => (link.type === 'APPEARED_WITH' ? 220 : 180))
+      }
+      const chargeForce = fgRef.current.d3Force('charge') as any
+      if (chargeForce) {
+        chargeForce.strength(-160)
+      }
+    }
+  }, [graphData])
 
   useEffect(() => {
     if (selectedCaseId) {
@@ -355,8 +370,6 @@ export const GraphView: React.FC<GraphViewProps> = ({ selectedCaseId, caseName, 
                 ctx.arc(node.x, node.y, 8, 0, 2 * Math.PI, false)
                 ctx.fill()
               }}
-              linkDistance={(link: any) => (link.type === 'APPEARED_WITH' ? 220 : 180)}
-              chargeStrength={-160}
               d3VelocityDecay={0.35}
               linkColor={(link: any) => link.type === 'APPEARED_WITH' ? '#a855f7' : '#334155'}
               linkWidth={(link: any) => link.type === 'APPEARED_WITH' ? 2 : 1}

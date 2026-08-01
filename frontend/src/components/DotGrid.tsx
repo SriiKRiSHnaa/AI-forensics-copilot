@@ -43,10 +43,10 @@ export const DotGrid: React.FC<DotGridProps> = ({
   proximity = 120,
   speedTrigger = 100,
   shockRadius = 250,
-  shockStrength = 5,
+  shockStrength = 3,
   maxSpeed = 5000,
-  resistance = 750,
-  returnDuration = 1.5,
+  resistance = 4000,
+  returnDuration = 3.5,
   className = '',
   style
 }) => {
@@ -133,8 +133,11 @@ export const DotGrid: React.FC<DotGridProps> = ({
 
     let rafId: number
     const proxSq = proximity * proximity
-    const damping = Math.max(0.7, 1 - (resistance / 5000))
-    const springK = Math.max(0.01, 0.15 / returnDuration)
+    // Use a relatively high damping for smooth, slow motion
+    const damping = 0.88
+    const springK = Math.max(0.01, 0.12 / returnDuration)
+    const idleAmp = 0.6 // amplitude for gentle background oscillation
+    const idleFreq = 0.35 // frequency (Hz)
 
     const draw = () => {
       const canvas = canvasRef.current
@@ -156,8 +159,13 @@ export const DotGrid: React.FC<DotGridProps> = ({
         dot.xOffset += dot.vx
         dot.yOffset += dot.vy
 
-        const ox = dot.cx + dot.xOffset
-        const oy = dot.cy + dot.yOffset
+        // gentle idle oscillation (time-based) for softer motion like the example
+        const t = performance.now() / 1000
+        const idleX = Math.sin(t * idleFreq + (dot.cx + dot.cy) / 300) * idleAmp
+        const idleY = Math.cos(t * idleFreq + (dot.cx + dot.cy) / 300) * idleAmp
+
+        const ox = dot.cx + dot.xOffset + idleX
+        const oy = dot.cy + dot.yOffset + idleY
         
         // Color transition based on proximity
         const dx = dot.cx - px

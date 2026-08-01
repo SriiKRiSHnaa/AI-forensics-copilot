@@ -3,7 +3,7 @@ uvicorn[standard]
 sqlalchemy
 psycopg2-binary
 spacy
-pydantic
+pydantic[email]
 pydantic-settings
 python-multipart
 python-dotenv
@@ -12,3 +12,6 @@ httpx
 neo4j
 chromadb
 openai
+authlib
+python-jose[cryptography]
+itsdangerous

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { authFetch } from '../utils/authFetch'
 
 interface AgentStep {
   id: number
@@ -113,7 +114,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ selectedCaseId, caseName, 
 
   const pollRun = async (runId: number) => {
     try {
-      const res = await fetch(`${apiUrl}/agent-runs/${runId}`)
+      const res = await authFetch(`${apiUrl}/agent-runs/${runId}`)
       if (res.ok) {
         const data: AgentRun = await res.json()
         setRun(data)
@@ -138,7 +139,7 @@ export const AgentView: React.FC<AgentViewProps> = ({ selectedCaseId, caseName, 
     setRun(null)
     stopPolling()
     try {
-      const res = await fetch(`${apiUrl}/cases/${selectedCaseId}/investigate`, {
+      const res = await authFetch(`${apiUrl}/cases/${selectedCaseId}/investigate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ goal }),

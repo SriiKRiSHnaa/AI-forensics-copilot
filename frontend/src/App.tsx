@@ -3,6 +3,8 @@ import { GraphView } from './components/GraphView'
 import { AgentView } from './components/AgentView'
 import { DotGrid } from './components/DotGrid'
 import { RiskScoreBadge } from './components/RiskScoreBadge'
+import LoginPage from './components/LoginPage'
+import { authFetch } from './utils/authFetch'
 
 interface RiskSummaryData {
   risk_score: number
@@ -65,13 +67,49 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(localStorage.getItem('token')))
 
-  const API_URL = 'http://localhost:8000/api/v1'
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'
+  const API_URL = `${BACKEND_URL}/api/v1`
+
+  // Capture token from OAuth redirect (if present) and store
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const token = params.get('token')
+      if (token) {
+        localStorage.setItem('token', token)
+        setIsAuthenticated(true)
+        const url = new URL(window.location.href)
+        url.searchParams.delete('token')
+        window.history.replaceState({}, '', url.toString())
+        if (window.location.pathname === '/login') {
+          window.history.replaceState({}, '', '/')
+        }
+      } else if (localStorage.getItem('token')) {
+        setIsAuthenticated(true)
+        if (window.location.pathname === '/login') {
+          window.history.replaceState({}, '', '/')
+        }
+      } else {
+        setIsAuthenticated(false)
+        if (window.location.pathname !== '/login') {
+          window.history.replaceState({}, '', '/login')
+        }
+      }
+    } catch (e) {
+      console.warn('Auth init failed', e)
+      setIsAuthenticated(false)
+      if (window.location.pathname !== '/login') {
+        window.history.replaceState({}, '', '/login')
+      }
+    }
+  }, [])
 
   // Fetch all cases
   const fetchCases = async () => {
     try {
-      const res = await fetch(`${API_URL}/cases`)
+      const res = await authFetch(`${API_URL}/cases`)
       if (res.ok) {
         const data = await res.json()
         setCases(data)
@@ -82,6 +120,7 @@ function App() {
         setError('Failed to fetch cases from backend server.')
       }
     } catch (err) {
+      if ((err as Error).message === 'login_required') return
       console.error(err)
       setError('Could not connect to backend. Please ensure the FastAPI server is running on http://localhost:8000.')
     }
@@ -92,8 +131,8 @@ function App() {
     setLoading(true)
     setError(null)
     try {
-      const docsRes = await fetch(`${API_URL}/cases/${caseId}/documents`)
-      const entitiesRes = await fetch(`${API_URL}/cases/${caseId}/entities`)
+      const docsRes = await authFetch(`${API_URL}/cases/${caseId}/documents`)
+      const entitiesRes = await authFetch(`${API_URL}/cases/${caseId}/entities`)
       
       if (docsRes.ok && entitiesRes.ok) {
         const docsData = await docsRes.json()
@@ -104,6 +143,7 @@ function App() {
         setError('Failed to load case data.')
       }
     } catch (err) {
+      if ((err as Error).message === 'login_required') return
       console.error(err)
       setError('Error communicating with backend.')
     } finally {
@@ -112,8 +152,10 @@ function App() {
   }
 
   useEffect(() => {
-    fetchCases()
-  }, [])
+    if (isAuthenticated) {
+      fetchCases()
+    }
+  }, [isAuthenticated])
 
   useEffect(() => {
     if (selectedCaseId) {
@@ -137,7 +179,7 @@ function App() {
     setError(null)
     setSuccess(null)
     try {
-      const res = await fetch(`${API_URL}/cases/`, {
+      const res = await authFetch(`${API_URL}/cases/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newCaseName, description: newCaseDesc })
@@ -153,6 +195,7 @@ function App() {
         setError('Failed to create case.')
       }
     } catch (err) {
+      if ((err as Error).message === 'login_required') return
       console.error(err)
       setError('Could not create case.')
     }
@@ -169,7 +212,7 @@ function App() {
     setSuccess(null)
 
     try {
-      const res = await fetch(`${API_URL}/cases/${caseId}`, {
+      const res = await authFetch(`${API_URL}/cases/${caseId}`, {
         method: 'DELETE'
       })
       if (res.ok) {
@@ -200,7 +243,7 @@ function App() {
     setSuccess(null)
 
     try {
-      const res = await fetch(`${API_URL}/cases/${selectedCaseId}/documents/${documentId}`, {
+      const res = await authFetch(`${API_URL}/cases/${selectedCaseId}/documents/${documentId}`, {
         method: 'DELETE'
       })
       if (res.ok) {
@@ -233,7 +276,7 @@ function App() {
     formData.append('file', uploadFile)
 
     try {
-      const res = await fetch(`${API_URL}/cases/${selectedCaseId}/documents`, {
+      const res = await authFetch(`${API_URL}/cases/${selectedCaseId}/documents`, {
         method: 'POST',
         body: formData
       })
@@ -260,7 +303,7 @@ function App() {
 
   const fetchRiskSummary = async (caseId: number) => {
     try {
-      const res = await fetch(`${API_URL}/cases/${caseId}/risk-score?auto_enrich=false`)
+      const res = await authFetch(`${API_URL}/cases/${caseId}/risk-score?auto_enrich=false`)
       if (res.ok) {
         const data = await res.json()
         setRiskSummary({
@@ -278,12 +321,22 @@ function App() {
     }
   }
 
+  const handleLogout = () => {
+    localStorage.removeItem('token')
+    setIsAuthenticated(false)
+    window.location.href = '/login'
+  }
+
   const casesPanelHeight = Math.min(420, 140 + cases.length * 58)
   const ingestedPanelHeight = documents.length > 0 ? Math.min(420, 150 + documents.length * 70) : 150
   const visibleEntities = selectedDocumentId
     ? entities.filter((entity) => entity.document_id === selectedDocumentId)
     : entities
   const selectedDocument = documents.find((doc) => doc.id === selectedDocumentId)
+
+  if (!isAuthenticated) {
+    return <LoginPage backendUrl={BACKEND_URL} />
+  }
 
   return (
     <div className="h-screen max-h-screen bg-slate-950 text-slate-100 flex flex-col relative overflow-hidden">
@@ -349,9 +402,13 @@ function App() {
             </button>
           </div>
 
-          <div className="flex items-center gap-2 border-l border-slate-800 pl-3">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-xs text-slate-400 font-mono">SEC-OPS: STAGE 2 ACTIVE</span>
+          <div className="flex items-center gap-3 border-l border-slate-800 pl-3">
+            <button
+              onClick={handleLogout}
+              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-rose-500 text-slate-950 shadow"
+            >
+              Log Out
+            </button>
           </div>
         </div>
       </header>

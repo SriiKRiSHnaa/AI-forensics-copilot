@@ -1,0 +1,33 @@
+--- EMAIL EXPORT: HR Department Phishing Cluster ---
+
+Message-ID: <20260703-0091@mail-relay-secure.net>
+From: hr-benefits-update@corp-benefits-portal.com
+To: j.owens@financecorp.com
+Date: 2026-07-03 07:44:12
+Subject: Action Required: Benefits Enrollment Deadline
+Body: Please review your updated benefits package by clicking the secure link below before end of day.
+Link: hxxp://corp-benefits-portal.com/enroll?token=8821xk
+Originating-IP: 185.220.101.45
+
+---
+
+Message-ID: <20260703-0092@mail-relay-secure.net>
+From: hr-benefits-update@corp-benefits-portal.com
+To: m.alvarez@financecorp.com
+Date: 2026-07-03 07:44:19
+Subject: Action Required: Benefits Enrollment Deadline
+Body: Please review your updated benefits package by clicking the secure link below before end of day.
+Link: hxxp://corp-benefits-portal.com/enroll?token=8821xm
+Originating-IP: 185.220.101.45
+
+---
+
+INCIDENT NOTES (analyst: Marcus Webb, FinanceCorp Global Inc. Security Operations):
+
+- 14 employees received near-identical phishing emails between 07:40 and 08:15 on 2026-07-03.
+- Sending infrastructure IP 185.220.101.45 matches IP flagged in prior malware incident (case: Malware Outbreak).
+- Landing page hosted on corp-benefits-portal.com collected credentials before redirecting to legitimate HR portal.
+- Two employees (j.owens@financecorp.com, m.alvarez@financecorp.com) confirmed clicking the link.
+- Credential harvesting server also referenced secondary domain: cdn-update-relay.net for asset loading.
+- File downloaded during one session, SHA256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 (same hash as prior finance dept incident).
+- Escalated to legal and HR leadership; Sarah Chen (IR lead) looped in given overlap with active malware case.

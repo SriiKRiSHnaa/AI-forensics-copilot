@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
 from sqlalchemy.orm import Session
 from app.core.db import get_db, SessionLocal
 from app.models.case import Case as DBModelCase
-from app.models.agent_run import AgentRun, AgentRunStep
+from app.models.agent_run import AgentRun
 from app.agent.investigator import run_investigation_agent
+from app.api.v1.dependencies import get_current_user, get_owned_case
 
 logger = logging.getLogger(__name__)
 
@@ -36,15 +37,12 @@ def start_investigation(
     case_id: int,
     req: InvestigateRequest,
     background_tasks: BackgroundTasks,
+    case = Depends(get_owned_case),
     db: Session = Depends(get_db)
 ):
     """
     Starts an autonomous AI investigation run for the specified case in the background.
     """
-    case = db.query(DBModelCase).filter(DBModelCase.id == case_id).first()
-    if not case:
-        raise HTTPException(status_code=404, detail="Case not found")
-
     goal_str = req.goal.strip() if req.goal and req.goal.strip() else "Investigate this case and produce findings"
 
     # Create AgentRun record in database
@@ -68,15 +66,21 @@ def start_investigation(
     }
 
 
-@router.get("/agent-runs/{run_id}")
-def get_agent_run(run_id: int, db: Session = Depends(get_db)):
-    """
-    Returns current status and full step-by-step trail for an investigation run.
-    """
+def _verify_run_belongs_to_user(run_id: int, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
     run = db.query(AgentRun).filter(AgentRun.id == run_id).first()
     if not run:
         raise HTTPException(status_code=404, detail="Agent run not found")
+    case = db.query(DBModelCase).filter(DBModelCase.id == run.case_id, DBModelCase.owner_id == current_user.id).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Agent run not found")
+    return run
 
+
+@router.get("/agent-runs/{run_id}")
+def get_agent_run(run: AgentRun = Depends(_verify_run_belongs_to_user)):
+    """
+    Returns current status and full step-by-step trail for an investigation run.
+    """
     steps_data = []
     for step in run.steps:
         try:
@@ -112,14 +116,10 @@ def get_agent_run(run_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/agent-runs/{run_id}/report")
-def get_agent_report(run_id: int, db: Session = Depends(get_db)):
+def get_agent_report(run: AgentRun = Depends(_verify_run_belongs_to_user)):
     """
     Returns the final investigation report once an agent run is completed.
     """
-    run = db.query(AgentRun).filter(AgentRun.id == run_id).first()
-    if not run:
-        raise HTTPException(status_code=404, detail="Agent run not found")
-
     return {
         "run_id": run.id,
         "case_id": run.case_id,

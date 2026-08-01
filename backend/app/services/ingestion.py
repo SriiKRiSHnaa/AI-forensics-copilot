@@ -16,17 +16,22 @@ def ingest_evidence_file(
     db: Session,
     case_id: int,
     upload_file: UploadFile,
-    content: bytes
+    content: bytes,
+    case_owner_id: int | None = None,
 ) -> Tuple[Document, List[ExtractedEntity]]:
     """
     Ingests an uploaded evidence file:
-    1. Saves the file to the local storage directory (under storage/<case_id>/<filename>).
+    1. Saves the file to the local storage directory (under storage/<owner_id>/<case_id>/<filename>).
     2. Parses and extracts IOCs/entities from its text.
     3. Saves document metadata and all extracted entities to PostgreSQL.
     4. Auto-syncs case entities and co-occurrences to Neo4j graph database.
     """
     # 1. Save the file to disk
-    case_storage_dir = os.path.join(settings.STORAGE_DIR, str(case_id))
+    storage_parts = [settings.STORAGE_DIR]
+    if case_owner_id is not None:
+        storage_parts.append(str(case_owner_id))
+    storage_parts.append(str(case_id))
+    case_storage_dir = os.path.join(*storage_parts)
     os.makedirs(case_storage_dir, exist_ok=True)
     
     file_path = os.path.join(case_storage_dir, upload_file.filename)

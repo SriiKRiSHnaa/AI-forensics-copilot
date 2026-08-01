@@ -1,105 +1,95 @@
 # AI-forensics-copilot
 
-AI-forensics-copilot is a full-stack investigation platform designed to support security analysts and incident responders with evidence ingestion, entity extraction, graph correlation, and grounded case reporting.
+AI-forensics-copilot is a full-stack investigation platform for security analysts and incident responders. It combines evidence ingestion, entity extraction, graph-based correlation, risk scoring, and AI-assisted investigation workflows in a single workspace.
 
-## Project Overview
+## Overview
 
-This repository contains a multi-service application:
+This repository contains a multi-service application that supports the end-to-end investigation lifecycle:
 
-- **Backend**: FastAPI service that ingests evidence files, extracts entities, enriches IOCs, maintains case records, and exposes investigation APIs.
-- **Frontend**: React + Vite dashboard that displays cases, ingested evidence, graph correlations, and agent-driven analysis.
-- **Infrastructure**: Docker Compose definitions for PostgreSQL, Neo4j, and Chroma vector storage.
+- Backend: a FastAPI service for managing cases, ingesting evidence, extracting entities, correlating relationships, and generating investigation insights.
+- Frontend: a React and Vite dashboard for case review, graph visualization, evidence browsing, and AI agent interaction.
+- Infrastructure: Docker Compose services for PostgreSQL, Neo4j, Chroma, the backend API, and the frontend UI.
 
-## Key Capabilities
+## Key capabilities
 
 - Create and manage investigation cases.
-- Upload evidence files and ingest them into the system.
+- Upload evidence files and ingest them into the platform.
 - Extract entities and indicators from documents.
 - Correlate evidence across cases using Neo4j graph relationships.
-- Visualize relationships with an interactive graph view and node legend.
-- Run automated agent analysis for threat intelligence and reporting.
-
-## AI Investigation Agent
-
-The platform includes an autonomous AI investigation agent designed to accelerate forensic workflows by combining evidence search, threat intelligence enrichment, document analysis, and graph correlation.
-
-- The agent is triggered from the frontend and executed by the backend as a background investigation run.
-- It orchestrates a sequence of tools including extracted entity search, IOC enrichment, Neo4j graph correlation, and semantic document retrieval.
-- If a compatible Gemini/OpenAI key is configured, the agent uses function-call tooling to safely reason over evidence and choose the next investigative action.
-- When no external model key is provided, the platform falls back to a local structured investigator loop that still performs entity lookups, threat intel checks, graph analysis, and report synthesis.
-- Each agent run stores an ordered step history in the database, including reasoning, tool inputs, tool outputs, and a final grounded report.
-- The generated report emphasizes evidence citations, reducing hallucinations by linking conclusions to data from documents, threat feeds, and cross-case graph connections.
+- Visualize connections through an interactive graph view.
+- Assess case severity with risk scoring and inline indicators.
+- Trigger AI-driven investigation runs that synthesize findings from evidence, graph data, and threat intelligence context.
 
 ## Architecture
 
-- **FastAPI** backend with REST endpoints for cases, documents, entities, graph sync, and risk scoring.
-- **PostgreSQL** for structured case, document, and extracted entity storage.
-- **Neo4j** for graph-based relationship analysis and cross-case correlation.
-- **Chroma** for vector embeddings and semantic search on document chunks.
-- **React + Vite** frontend for an interactive investigation workspace.
+The application is organized around a modular service stack:
 
-## Repository Structure
+- FastAPI backend with REST endpoints for cases, documents, entities, graph operations, and risk analysis.
+- PostgreSQL for structured storage of cases, documents, and extracted entities.
+- Neo4j for graph-based relationship analysis and cross-case correlation.
+- Chroma for semantic retrieval and document search.
+- React + Vite frontend for an interactive investigation workspace.
 
-- `backend/`
-  - `app/` — FastAPI application source code
-  - `requirements.txt` — backend Python dependencies
-  - `main.py` — FastAPI application entrypoint
-- `frontend/`
-  - `src/` — React components and application logic
-  - `package.json` — frontend dependencies and scripts
-- `docker-compose.yml` — local infrastructure services
-- `storage/` — sample evidence files for ingestion
+## Repository structure
 
-## Local Development
+- backend/ - FastAPI application code and dependencies
+  - app/ - backend source modules
+  - requirements.txt - Python dependencies
+  - Dockerfile - backend container definition
+- frontend/ - React application and UI components
+  - src/ - frontend source files
+  - package.json - frontend scripts and dependencies
+  - Dockerfile - frontend container definition
+- docker-compose.yml - local orchestration for all services
+- storage/ - sample evidence files for ingestion and testing
 
-### Backend
+## Quick start
 
-1. Navigate to `backend/`
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Start the backend service:
-   ```bash
-   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-   ```
+### Option 1: Run with Docker Compose
 
-### Frontend
-
-1. Navigate to `frontend/`
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start the frontend:
-   ```bash
-   npm run dev
-   ```
-
-### Infrastructure
-
-Start the required infrastructure services with Docker Compose:
+From the repository root, start the full stack:
 
 ```bash
 docker compose up -d
 ```
 
-This will launch:
+This launches:
 
-- PostgreSQL on `localhost:5432`
-- Neo4j on `localhost:7474` and `localhost:7687`
-- Chroma on `localhost:8001`
+- PostgreSQL on localhost:5432
+- Neo4j on localhost:7474 and localhost:7687
+- Chroma on localhost:8001
+- Backend API on localhost:8000
+- Frontend UI on localhost:80
 
-## API Endpoints
+### Option 2: Run services locally
 
-The backend exposes API routes under `/api/v1/` for:
+#### Backend
 
-- `cases` management
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+#### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## API surface
+
+The backend exposes REST endpoints under /api/v1/ for:
+
+- case management
 - document upload and listing
 - entity retrieval
 - graph correlation and sync
 - risk scoring
+- AI investigation workflow execution
 
-## Contact
+## Notes
 
-For implementation details, review the `backend/app` and `frontend/src` folders for service flow, API integration, and user interface behavior.
+For implementation details, review the backend application modules in [backend/app](backend/app) and the frontend components in [frontend/src](frontend/src).

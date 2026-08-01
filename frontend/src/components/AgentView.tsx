@@ -116,6 +116,60 @@ function buildReportPdf(markdown: string, title: string) {
     y += 10
   }
 
+  const writeWrappedText = (text: string, indent = 0, isBullet = false) => {
+    const safeText = text.replace(/\s+/g, ' ').trim()
+    if (!safeText) return
+
+    const width = pageWidth - margin * 2 - indent
+    const words = safeText.split(' ')
+    let currentLine = ''
+
+    const flushLine = (lineToFlush: string) => {
+      if (!lineToFlush) return
+      if (y > pageHeight - 40) {
+        doc.addPage()
+        y = 48
+      }
+      const x = margin + indent + (isBullet ? 8 : 0)
+      doc.text(lineToFlush, x, y)
+      y += lineHeight
+    }
+
+    const pushLongWord = (word: string) => {
+      let remaining = word
+      while (remaining.length > 0) {
+        const chunkSize = Math.max(10, Math.floor(width / 4.5))
+        const chunk = remaining.slice(0, chunkSize)
+        remaining = remaining.slice(chunkSize)
+        flushLine(chunk)
+      }
+    }
+
+    words.forEach((word) => {
+      if (!word) return
+      const candidate = currentLine ? `${currentLine} ${word}` : word
+      if (doc.getTextWidth(candidate) <= width) {
+        currentLine = candidate
+        return
+      }
+
+      if (currentLine) {
+        flushLine(currentLine)
+        currentLine = ''
+      }
+
+      if (doc.getTextWidth(word) <= width) {
+        currentLine = word
+      } else {
+        pushLongWord(word)
+      }
+    })
+
+    if (currentLine) {
+      flushLine(currentLine)
+    }
+  }
+
   const formatPlainTextLine = (line: string) => {
     let cleaned = line.replace(/\t/g, '    ').trimEnd()
     cleaned = cleaned.replace(/^###\s+/, '')
@@ -158,29 +212,19 @@ function buildReportPdf(markdown: string, title: string) {
       addSectionDivider()
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(12)
-      const wrappedLines = doc.splitTextToSize(trimmed, pageWidth - margin * 2)
-      wrappedLines.forEach((wrappedLine: string) => {
-        if (y > pageHeight - 40) {
-          doc.addPage()
-          y = 48
-        }
-        doc.text(wrappedLine, margin, y)
-        y += lineHeight + 2
-      })
+      writeWrappedText(trimmed, 0)
+      y += 2
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(10)
       return
     }
 
-    const wrappedLines = doc.splitTextToSize(trimmed, pageWidth - margin * 2)
-    wrappedLines.forEach((wrappedLine: string) => {
-      if (y > pageHeight - 40) {
-        doc.addPage()
-        y = 48
-      }
-      doc.text(wrappedLine, margin, y)
-      y += lineHeight
-    })
+    if (trimmed.startsWith('• ')) {
+      writeWrappedText(trimmed, 10, true)
+      return
+    }
+
+    writeWrappedText(trimmed)
   })
 
   return doc.output('blob')

@@ -8,7 +8,6 @@ This repository contains a multi-service application that supports the end-to-en
 
 - Backend: a FastAPI service for managing cases, ingesting evidence, extracting entities, correlating relationships, and generating investigation insights.
 - Frontend: a React and Vite dashboard for case review, graph visualization, evidence browsing, and AI agent interaction.
-- Infrastructure: Docker Compose services for PostgreSQL, Neo4j, Chroma, the backend API, and the frontend UI.
 
 ## Key capabilities
 
@@ -35,35 +34,14 @@ The application is organized around a modular service stack:
 - backend/ - FastAPI application code and dependencies
   - app/ - backend source modules
   - requirements.txt - Python dependencies
-  - Dockerfile - backend container definition
 - frontend/ - React application and UI components
   - src/ - frontend source files
   - package.json - frontend scripts and dependencies
-  - Dockerfile - frontend container definition
-- docker-compose.yml - local orchestration for all services
 - storage/ - sample evidence files for ingestion and testing
 
 ## Quick start
 
-### Option 1: Run with Docker Compose
-
-From the repository root, start the full stack:
-
-```bash
-docker compose up -d
-```
-
-This launches:
-
-- PostgreSQL on localhost:5432
-- Neo4j on localhost:7474 and localhost:7687
-- Chroma on localhost:8001
-- Backend API on localhost:8000
-- Frontend UI on localhost:80
-
-### Option 2: Run services locally
-
-#### Backend
+### Backend
 
 ```bash
 cd backend
